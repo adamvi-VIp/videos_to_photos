@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VideosToPhotos.Analysis/VideosToPhotos.Analysis.csproj" />
+    <Project Path="src/VideosToPhotos.Core/VideosToPhotos.Core.csproj" />
+    <Project Path="src/VideosToPhotos.Output/VideosToPhotos.Output.csproj" />
+    <Project Path="src/VideosToPhotos.Video/VideosToPhotos.Video.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VideosToPhotos.Analysis.Tests/VideosToPhotos.Analysis.Tests.csproj" />
+    <Project Path="tests/VideosToPhotos.Integration.Tests/VideosToPhotos.Integration.Tests.csproj" />
+  </Folder>
+</Solution>
