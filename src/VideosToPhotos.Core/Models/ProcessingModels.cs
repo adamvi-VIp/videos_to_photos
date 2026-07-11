@@ -30,8 +30,8 @@ public sealed class ExportedFrame
 
 public sealed class VideoProcessingResult
 {
-    public required VideoInfo Video { get; init; }
-    public required string OutputDirectory { get; init; }
+    public VideoInfo Video { get; init; } = null!;
+    public string OutputDirectory { get; init; } = string.Empty;
     public List<ExportedFrame> Frames { get; init; } = [];
     public VideoManifest? Manifest { get; init; }
     public string? ContactSheetPath { get; init; }

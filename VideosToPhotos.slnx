@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/VideosToPhotos.App/VideosToPhotos.App.csproj" />
     <Project Path="src/VideosToPhotos.Analysis/VideosToPhotos.Analysis.csproj" />
     <Project Path="src/VideosToPhotos.Core/VideosToPhotos.Core.csproj" />
     <Project Path="src/VideosToPhotos.Output/VideosToPhotos.Output.csproj" />

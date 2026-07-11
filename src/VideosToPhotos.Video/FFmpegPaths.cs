@@ -98,7 +98,8 @@ public static class FFmpegPaths
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "VideosToPhotos.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "VideosToPhotos.sln")) ||
+                File.Exists(Path.Combine(dir.FullName, "VideosToPhotos.slnx")))
             {
                 return dir.FullName;
             }

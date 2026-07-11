@@ -8,7 +8,7 @@ public static class FrameCapper
     {
         if (candidates.Count <= settings.MaxFramesPerVideo)
         {
-            return EnsureMinimum(candidates, settings);
+            return EnsureMinimum(candidates.OrderBy(c => c.TimestampSeconds).ToList(), settings);
         }
 
         var protectedOnes = candidates.Where(c => c.IsProtected).ToList();

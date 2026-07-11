@@ -22,9 +22,18 @@ public sealed class FrameGrabber(ILogger<FrameGrabber>? logger = null)
             var escapedOut = tempFile.Replace("\"", "\\\"");
 
             var args = $"-hide_banner -loglevel error -ss {ts} -i \"{escapedVideo}\" -frames:v 1 -q:v 2";
+
+            // Always convert to full-range JPEG YUV so the MJPEG encoder works with
+            // any source pixel format (limited-range yuv420p would otherwise cause
+            // "Non full-range YUV is non-standard" errors).
+            var formatFilter = "format=yuvj420p";
             if (!string.IsNullOrEmpty(vf))
             {
-                args += $" -vf \"{vf}\"";
+                args += $" -vf \"{vf},{formatFilter}\"";
+            }
+            else
+            {
+                args += $" -vf \"{formatFilter}\"";
             }
 
             args += $" -y \"{escapedOut}\"";

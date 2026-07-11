@@ -196,8 +196,10 @@ public static class FrameMetrics
             return ComputeSsimGray(a, resized);
         }
 
-        a.ConvertTo(out Mat fa, MatType.CV_32F);
-        b.ConvertTo(out Mat fb, MatType.CV_32F);
+        var fa = new Mat();
+        var fb = new Mat();
+        a.ConvertTo(fa, MatType.CV_32F);
+        b.ConvertTo(fb, MatType.CV_32F);
 
         var muA = Cv2.Mean(fa).Val0;
         var muB = Cv2.Mean(fb).Val0;

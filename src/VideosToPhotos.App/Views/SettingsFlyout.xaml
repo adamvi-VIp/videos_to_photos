@@ -1,0 +1,104 @@
+<ContentDialog
+    x:Class="VideosToPhotos.App.Views.SettingsFlyout"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:VideosToPhotos.App.Converters"
+    Title="Settings"
+    CloseButtonText="Close"
+    DefaultButton="Close"
+    MinWidth="480">
+
+    <ContentDialog.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </ContentDialog.Resources>
+
+    <ScrollViewer MaxHeight="640" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16" Padding="4,8,4,8">
+
+            <!-- Theme -->
+            <StackPanel>
+                <TextBlock Text="Appearance" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,0,0,6"/>
+                <ComboBox x:Name="ThemeCombo"
+                          SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                    <ComboBoxItem>System Default</ComboBoxItem>
+                    <ComboBoxItem>Light</ComboBoxItem>
+                    <ComboBoxItem>Dark</ComboBoxItem>
+                </ComboBox>
+            </StackPanel>
+
+            <!-- Preset -->
+            <StackPanel>
+                <TextBlock Text="Extraction Preset" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,0,0,6"/>
+                <ComboBox x:Name="PresetCombo"
+                          SelectedIndex="{x:Bind ViewModel.SelectedPresetIndex, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                    <ComboBoxItem>Minimal (max 12 frames)</ComboBoxItem>
+                    <ComboBoxItem>Balanced (max 30 frames)</ComboBoxItem>
+                    <ComboBoxItem>Detailed (max 60 frames)</ComboBoxItem>
+                    <ComboBoxItem>UI / Design Analysis (max 45 frames)</ComboBoxItem>
+                </ComboBox>
+            </StackPanel>
+
+            <!-- Advanced toggle -->
+            <ToggleSwitch Header="Advanced Settings"
+                          IsOn="{x:Bind ViewModel.AdvancedMode, Mode=TwoWay}"/>
+
+            <!-- Advanced panel -->
+            <StackPanel Spacing="12"
+                        Visibility="{x:Bind ViewModel.AdvancedMode, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+
+                <TextBlock Text="Max frames per video" FontSize="13"/>
+                <Slider x:Name="MaxFramesSlider" Minimum="3" Maximum="120" StepFrequency="1"
+                        Value="{x:Bind ViewModel.MaxFrames, Mode=TwoWay}"/>
+
+                <TextBlock Text="Min time between frames (s)" FontSize="13"/>
+                <Slider x:Name="MinTimeSlider" Minimum="0.1" Maximum="5.0" StepFrequency="0.1"
+                        Value="{x:Bind ViewModel.MinTimeBetween, Mode=TwoWay}"/>
+
+                <TextBlock Text="Periodic fill interval (s)" FontSize="13"/>
+                <Slider x:Name="PeriodicSlider" Minimum="1.0" Maximum="30.0" StepFrequency="0.5"
+                        Value="{x:Bind ViewModel.PeriodicInterval, Mode=TwoWay}"/>
+
+                <TextBlock Text="Scene change sensitivity (lower = more frames)" FontSize="13"/>
+                <Slider x:Name="SceneSlider" Minimum="0.05" Maximum="0.8" StepFrequency="0.01"
+                        Value="{x:Bind ViewModel.SceneSensitivity, Mode=TwoWay}"/>
+
+                <TextBlock Text="Duplicate similarity threshold" FontSize="13"/>
+                <Slider x:Name="DupSlider" Minimum="0.7" Maximum="1.0" StepFrequency="0.01"
+                        Value="{x:Bind ViewModel.DupThreshold, Mode=TwoWay}"/>
+
+                <TextBlock Text="Fade detection sensitivity" FontSize="13"/>
+                <Slider x:Name="FadeSlider" Minimum="0.02" Maximum="0.3" StepFrequency="0.01"
+                        Value="{x:Bind ViewModel.FadeSensitivity, Mode=TwoWay}"/>
+
+                <TextBlock Text="JPEG quality" FontSize="13"/>
+                <Slider x:Name="JpegSlider" Minimum="50" Maximum="100" StepFrequency="1"
+                        Value="{x:Bind ViewModel.JpegQuality, Mode=TwoWay}"/>
+
+                <TextBlock Text="Image format" FontSize="13"/>
+                <ComboBox x:Name="FormatCombo"
+                          SelectedIndex="{x:Bind ViewModel.ImageFormatIndex, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                    <ComboBoxItem>JPEG</ComboBoxItem>
+                    <ComboBoxItem>PNG</ComboBoxItem>
+                    <ComboBoxItem>WebP</ComboBoxItem>
+                </ComboBox>
+
+                <TextBlock Text="Max concurrent videos" FontSize="13"/>
+                <Slider x:Name="ConcurrentSlider" Minimum="1" Maximum="8" StepFrequency="1"
+                        Value="{x:Bind ViewModel.MaxConcurrentVideos, Mode=TwoWay}"/>
+
+                <ToggleSwitch Header="Generate manifest.json"
+                              IsOn="{x:Bind ViewModel.GenerateManifest, Mode=TwoWay}"/>
+                <ToggleSwitch Header="Generate contact-sheet.jpg"
+                              IsOn="{x:Bind ViewModel.GenerateContactSheets, Mode=TwoWay}"/>
+                <ToggleSwitch Header="Scan sub-folders recursively"
+                              IsOn="{x:Bind ViewModel.ProcessSubfolders, Mode=TwoWay}"/>
+                <ToggleSwitch Header="Enable blur filtering"
+                              IsOn="{x:Bind ViewModel.EnableBlurFiltering, Mode=TwoWay}"/>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>
