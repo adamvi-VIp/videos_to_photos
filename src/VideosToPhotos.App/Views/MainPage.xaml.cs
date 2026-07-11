@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Windowing;
 using VideosToPhotos.App.ViewModels;
 using Windows.Storage;
 using Windows.Storage.Pickers;
@@ -10,12 +11,16 @@ namespace VideosToPhotos.App.Views;
 
 public sealed partial class MainPage : Page
 {
+    private AppWindowTitleBar? _windowTitleBar;
+
     public MainViewModel ViewModel => App.MainViewModel;
 
     public MainPage()
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+        SizeChanged += (_, _) => UpdateTitleBarPadding();
 
         ViewModel.LogMessages.CollectionChanged += (_, _) =>
         {
@@ -30,6 +35,29 @@ public sealed partial class MainPage : Page
     {
         ViewModel.SetDispatcher(DispatcherQueue);
         await ViewModel.RunFfmpegHealthCheckAsync();
+
+        if (ViewModel.Videos.Count == 0 && Directory.Exists(ViewModel.InputFolder))
+        {
+            await ViewModel.AddFolderAsync(ViewModel.InputFolder);
+        }
+
+        if (App.MainAppWindow is { } window)
+        {
+            _windowTitleBar = window.AppWindow.TitleBar;
+            UpdateTitleBarPadding();
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        _windowTitleBar = null;
+    }
+
+    private void UpdateTitleBarPadding()
+    {
+        if (_windowTitleBar is null) return;
+        var scale = XamlRoot?.RasterizationScale ?? 1.0;
+        RightTitleBarPadding.Width = new GridLength(_windowTitleBar.RightInset / scale);
     }
 
     // ── Remove video ─────────────────────────────────────────────────────────

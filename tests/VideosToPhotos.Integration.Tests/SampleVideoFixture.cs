@@ -36,8 +36,6 @@ public sealed class SampleVideoFixture : IAsyncLifetime
     private async Task<string> GenerateAsync(string name, string args)
     {
         var output = Path.Combine(SamplesDirectory, $"{name}.mp4");
-        if (File.Exists(output)) return output;
-
         var (exitCode, _, err) = await FFmpegPaths.RunProcessAsync(FFmpegPaths.FFmpegExecutable, args);
         if (exitCode != 0)
         {
@@ -59,7 +57,7 @@ public sealed class SampleVideoFixture : IAsyncLifetime
         var output = Path.Combine(SamplesDirectory, filename);
         // Alternating red/green/blue 2-second segments
         return $"-y -f lavfi -i " +
-               $"\"color=c=red:size=640x360:rate=30[a];color=c=green:size=640x360:rate=30[b];color=c=blue:size=640x360:rate=30[c];[a][b][c]concat=n=3:v=1:a=0\" " +
+               $"\"color=c=red:size=640x360:rate=30:d=2[a];color=c=green:size=640x360:rate=30:d=2[b];color=c=blue:size=640x360:rate=30:d=2[c];[a][b][c]concat=n=3:v=1:a=0\" " +
                $"-t 6 -c:v libx264 -pix_fmt yuv420p \"{output}\"";
     }
 

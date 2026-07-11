@@ -36,6 +36,25 @@ dotnet build src/VideosToPhotos.App/VideosToPhotos.App.csproj -c Debug
 dotnet build VideosToPhotos.slnx
 ```
 
+### Release build
+
+Install [Inno Setup](https://jrsoftware.org/isdl.php) once on the build machine, then run:
+
+```powershell
+winget install --id JRSoftware.InnoSetup -e -s winget -i
+.\rebuild.ps1
+```
+
+The rebuild command restores packages, runs both test projects, publishes a self-contained Windows x64 app, and creates:
+
+```text
+artifacts/VideosToPhotos-1.0.0-win-x64/VideosToPhotos.exe
+artifacts/VideosToPhotos-1.0.0-win-x64.zip
+artifacts/VideosToPhotos-1.0.0-Setup.exe
+```
+
+The ZIP and installer include .NET, Windows App SDK, and the FFmpeg binaries from `Assets/ffmpeg/win-x64/`. Release artifacts are unsigned by default.
+
 ## Run
 
 ```powershell

@@ -17,31 +17,32 @@ public sealed class FrameGrabber(ILogger<FrameGrabber>? logger = null)
         try
         {
             var vf = BuildVideoFilter(rotationDegrees);
-            var ts = timestampSeconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             var escapedVideo = videoPath.Replace("\"", "\\\"");
             var escapedOut = tempFile.Replace("\"", "\\\"");
-
-            var args = $"-hide_banner -loglevel error -ss {ts} -i \"{escapedVideo}\" -frames:v 1 -q:v 2";
-
-            // Always convert to full-range JPEG YUV so the MJPEG encoder works with
-            // any source pixel format (limited-range yuv420p would otherwise cause
-            // "Non full-range YUV is non-standard" errors).
             var formatFilter = "format=yuvj420p";
-            if (!string.IsNullOrEmpty(vf))
+
+            async Task<(int ExitCode, string Error)> TryGrabAsync(double timestamp)
             {
-                args += $" -vf \"{vf},{formatFilter}\"";
-            }
-            else
-            {
-                args += $" -vf \"{formatFilter}\"";
+                var ts = timestamp.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+                var filter = string.IsNullOrEmpty(vf) ? formatFilter : $"{vf},{formatFilter}";
+                var args = $"-hide_banner -loglevel error -ss {ts} -i \"{escapedVideo}\" -frames:v 1 -q:v 2 -vf \"{filter}\" -y \"{escapedOut}\"";
+                var (exitCode, _, error) = await FFmpegPaths.RunProcessAsync(
+                    FFmpegPaths.FFmpegExecutable, args, cancellationToken);
+                return (exitCode, error);
             }
 
-            args += $" -y \"{escapedOut}\"";
+            var (exitCode, error) = await TryGrabAsync(timestampSeconds);
+            if ((exitCode != 0 || !File.Exists(tempFile)) && timestampSeconds > 0)
+            {
+                if (File.Exists(tempFile)) File.Delete(tempFile);
+                (exitCode, error) = await TryGrabAsync(Math.Max(0, timestampSeconds - 0.1));
+            }
 
-            var (exitCode, _, error) = await FFmpegPaths.RunProcessAsync(FFmpegPaths.FFmpegExecutable, args, cancellationToken);
             if (exitCode != 0 || !File.Exists(tempFile))
             {
-                throw new InvalidOperationException($"Failed to grab frame at {ts}s: {error.Trim()}");
+                var ts = timestampSeconds.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+                var detail = string.IsNullOrWhiteSpace(error) ? "FFmpeg produced no image." : error.Trim();
+                throw new InvalidOperationException($"Failed to grab frame at {ts}s: {detail}");
             }
 
             return await File.ReadAllBytesAsync(tempFile, cancellationToken);
@@ -74,15 +75,21 @@ public sealed class FrameGrabber(ILogger<FrameGrabber>? logger = null)
             return results;
         }
 
-        var timestamps = new List<double>();
-        for (var t = 0.0; t <= video.DurationSeconds; t += intervalSeconds)
+        if (intervalSeconds <= 0)
         {
-            timestamps.Add(Math.Min(t, Math.Max(0, video.DurationSeconds - 0.001)));
+            throw new ArgumentOutOfRangeException(nameof(intervalSeconds), "Frame interval must be greater than zero.");
         }
 
-        if (timestamps.Count == 0 || timestamps[^1] < video.DurationSeconds - 0.01)
+        var timestamps = new List<double>();
+        var lastTimestamp = Math.Max(0, video.DurationSeconds - (1.0 / Math.Max(video.FrameRate, 1)));
+        for (var t = 0.0; t < lastTimestamp; t += intervalSeconds)
         {
-            timestamps.Add(Math.Max(0, video.DurationSeconds - (1.0 / Math.Max(video.FrameRate, 1))));
+            timestamps.Add(t);
+        }
+
+        if (timestamps.Count == 0 || Math.Abs(timestamps[^1] - lastTimestamp) > 0.000001)
+        {
+            timestamps.Add(lastTimestamp);
         }
 
         for (var i = 0; i < timestamps.Count; i++)

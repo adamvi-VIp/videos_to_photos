@@ -24,10 +24,11 @@
         </Grid.RowDefinitions>
 
         <!-- ═══ Title bar ════════════════════════════════════════════════════ -->
-        <Grid Grid.Row="0" Background="{ThemeResource LayerFillColorDefaultBrush}">
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="{ThemeResource LayerFillColorDefaultBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition x:Name="RightTitleBarPadding" Width="0"/>
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Orientation="Horizontal"

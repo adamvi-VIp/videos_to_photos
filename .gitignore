@@ -8,5 +8,6 @@ samples/generated/
 Assets/ffmpeg/win-x64/*.exe
 Assets/ffmpeg/win-x64/*.dll
 TestResults/
+artifacts/
 *.msix
 *.appx

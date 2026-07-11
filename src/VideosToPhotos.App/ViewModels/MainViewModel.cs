@@ -77,6 +77,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(PauseCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResumeCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RetryFailedCommand))]
     private bool _isRunning;
 
     [ObservableProperty]
@@ -91,6 +92,7 @@ public sealed partial class MainViewModel : ObservableObject
     private int _completedCount;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RetryFailedCommand))]
     private int _failedCount;
 
     [ObservableProperty]
@@ -138,16 +140,23 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        await RunBatchAsync(jobs, $"▶ Starting batch: {jobs.Count} video(s)");
+    }
+
+    private async Task RunBatchAsync(IReadOnlyList<VideoJob> jobs, string startMessage)
+    {
         IsRunning = true;
+        IsPaused = false;
         StatusMessage = "Processing…";
         OverallProgress = 0;
         CompletedCount = 0;
         FailedCount = 0;
-        AddLog($"▶ Starting batch: {jobs.Count} video(s)");
+        AddLog(startMessage);
 
         try
         {
             await _orchestrator.ProcessAsync(jobs, OutputFolder, Settings.ExtractionSettings);
+            RefreshBatchCounts(jobs);
             StatusMessage = FailedCount > 0
                 ? $"Done with {FailedCount} error(s). {CompletedCount} succeeded."
                 : $"Done! {CompletedCount} video(s) processed.";
@@ -155,6 +164,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+            RefreshBatchCounts(jobs);
             StatusMessage = "Cancelled.";
             AddLog("⛔ Batch cancelled.");
         }
@@ -168,6 +178,14 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsRunning = false;
         }
+    }
+
+    private void RefreshBatchCounts(IReadOnlyList<VideoJob> jobs)
+    {
+        CompletedCount = jobs.Count(job => job.Status == ProcessingStatus.Completed);
+        FailedCount = jobs.Count(job => job.Status == ProcessingStatus.Failed);
+        OverallProgress = jobs.Count == 0 ? 0 : jobs.Count(job =>
+            job.Status is ProcessingStatus.Completed or ProcessingStatus.Failed or ProcessingStatus.Cancelled) / (double)jobs.Count;
     }
 
     [RelayCommand(CanExecute = nameof(CanPause))]
@@ -219,17 +237,26 @@ public sealed partial class MainViewModel : ObservableObject
         VideoCount = 0;
     }
 
-    [RelayCommand]
-    private void RetryFailed()
+    [RelayCommand(CanExecute = nameof(CanRetryFailed))]
+    private async Task RetryFailedAsync()
     {
-        foreach (var vm in Videos.Where(v => v.Status == ProcessingStatus.Failed))
+        var failed = Videos.Where(v => v.Status == ProcessingStatus.Failed).ToList();
+        if (failed.Count == 0) return;
+
+        foreach (var vm in failed)
         {
             vm.Job.Status = ProcessingStatus.Pending;
             vm.Job.ErrorMessage = null;
             vm.Job.Progress = 0;
+            vm.Job.Result = null;
+            vm.Job.ExtractedFrameCount = 0;
             vm.SyncFromJob();
         }
+
+        await RunBatchAsync(failed.Select(vm => vm.Job).ToList(), $"↻ Retrying {failed.Count} failed video(s)");
     }
+
+    private bool CanRetryFailed() => !IsRunning && FailedCount > 0;
 
     [RelayCommand]
     private void OpenOutputFolder()
@@ -298,10 +325,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnVideoUpdated(VideoJob job)
     {
-        var vm = Videos.FirstOrDefault(v => v.FilePath == job.FilePath);
-        if (vm is null) return;
         Dispatch(() =>
         {
+            var vm = Videos.FirstOrDefault(v => v.FilePath == job.FilePath);
+            if (vm is null) return;
+
             vm.SyncFromJob();
             if (job.Status == ProcessingStatus.Completed && job.Result is { } result)
             {
