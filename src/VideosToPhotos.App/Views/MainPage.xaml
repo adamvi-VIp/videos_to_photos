@@ -154,7 +154,7 @@
                               SelectionMode="None">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="vm:VideoJobViewModel">
-                                <Grid Padding="4,8" ColumnSpacing="8">
+                                <Grid x:Name="RowRoot" Padding="4,8" ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
@@ -196,10 +196,11 @@
                                     </StackPanel>
 
                                     <Button Grid.Column="3"
+                                            Style="{StaticResource FileRowCloseButtonStyle}"
                                             VerticalAlignment="Center"
                                             ToolTipService.ToolTip="Remove"
                                             Click="OnRemoveVideoClick">
-                                        <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                                        <FontIcon Glyph="&#xE711;" FontSize="14"/>
                                     </Button>
                                 </Grid>
                             </DataTemplate>

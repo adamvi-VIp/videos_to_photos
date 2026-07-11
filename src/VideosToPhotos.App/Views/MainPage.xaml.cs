@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Windowing;
 using VideosToPhotos.App.ViewModels;
@@ -62,12 +64,82 @@ public sealed partial class MainPage : Page
 
     // ── Remove video ─────────────────────────────────────────────────────────
 
-    private void OnRemoveVideoClick(object sender, RoutedEventArgs e)
+    private async void OnRemoveVideoClick(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement fe && fe.DataContext is VideoJobViewModel vm)
         {
+            if (sender is Control control)
+            {
+                control.IsEnabled = false;
+            }
+
+            var row = FindAncestor<Grid>(fe);
+            if (row is not null)
+            {
+                await PlayRemoveAnimationAsync(row);
+            }
+
             ViewModel.RemoveVideoCommand.Execute(vm);
         }
+    }
+
+    private static Task PlayRemoveAnimationAsync(UIElement row)
+    {
+        var tcs = new TaskCompletionSource();
+
+        if (row is not FrameworkElement element)
+        {
+            tcs.SetResult();
+            return tcs.Task;
+        }
+
+        if (element.RenderTransform is not TranslateTransform)
+        {
+            element.RenderTransform = new TranslateTransform();
+        }
+
+        var storyboard = new Storyboard();
+
+        var fadeOut = new DoubleAnimation
+        {
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(170),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        Storyboard.SetTarget(fadeOut, element);
+        Storyboard.SetTargetProperty(fadeOut, "Opacity");
+
+        var slideOut = new DoubleAnimation
+        {
+            To = 24,
+            Duration = TimeSpan.FromMilliseconds(170),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        Storyboard.SetTarget(slideOut, element);
+        Storyboard.SetTargetProperty(slideOut, "(UIElement.RenderTransform).(TranslateTransform.X)");
+
+        storyboard.Children.Add(fadeOut);
+        storyboard.Children.Add(slideOut);
+        storyboard.Completed += (_, _) => tcs.SetResult();
+        storyboard.Begin();
+
+        return tcs.Task;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? start) where T : DependencyObject
+    {
+        var current = start;
+        while (current is not null)
+        {
+            if (current is T match)
+            {
+                return match;
+            }
+
+            current = VisualTreeHelper.GetParent(current);
+        }
+
+        return null;
     }
 
     private async void OnStartClick(object sender, RoutedEventArgs e)
