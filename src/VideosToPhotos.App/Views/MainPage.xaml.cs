@@ -70,6 +70,41 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private async void OnStartClick(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.CanStart) return;
+        if (ViewModel.ReplaceSourceVideos)
+        {
+            var confirmation = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Replace source videos?",
+                Content = "After each video is converted successfully, the source video will be removed from the input folder. A temporary backup is kept for 7 days and can be restored with Revert.",
+                PrimaryButtonText = "Replace videos",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+        }
+
+        await ViewModel.StartCommand.ExecuteAsync(null);
+    }
+
+    private async void OnRevertClick(object sender, RoutedEventArgs e)
+    {
+        var confirmation = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Revert replaced videos?",
+            Content = "This restores the temporary source-video backups and permanently deletes their generated photo folders and converted ZIP archives.",
+            PrimaryButtonText = "Revert",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close
+        };
+        if (await confirmation.ShowAsync() == ContentDialogResult.Primary)
+            await ViewModel.RevertCommand.ExecuteAsync(null);
+    }
+
     // ── Folder pickers ────────────────────────────────────────────────────────
 
     private async void OnBrowseInput(object sender, RoutedEventArgs e)

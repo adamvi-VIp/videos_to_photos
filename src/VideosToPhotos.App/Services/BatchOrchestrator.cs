@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using VideosToPhotos.Analysis;
 using VideosToPhotos.Core.Models;
+using VideosToPhotos.Core.Settings;
 using VideosToPhotos.Output;
 using VideosToPhotos.Video;
 
@@ -13,6 +14,7 @@ public sealed class BatchOrchestrator
     private readonly FrameGrabber _grabber = new();
     private readonly FrameSelectionPipeline _pipeline;
     private readonly FrameExporter _exporter = new();
+    private readonly SourceReplacementStore _replacementStore;
     private readonly ILogger<BatchOrchestrator>? _logger;
 
     private CancellationTokenSource? _batchCts;
@@ -20,9 +22,10 @@ public sealed class BatchOrchestrator
     private int _completed;
     private int _failed;
 
-    public BatchOrchestrator(ILogger<BatchOrchestrator>? logger = null)
+    public BatchOrchestrator(SourceReplacementStore? replacementStore = null, ILogger<BatchOrchestrator>? logger = null)
     {
         _logger = logger;
+        _replacementStore = replacementStore ?? new SourceReplacementStore();
         _pipeline = new FrameSelectionPipeline(_grabber, null);
     }
 
@@ -36,6 +39,8 @@ public sealed class BatchOrchestrator
         IReadOnlyList<VideoJob> jobs,
         string outputFolder,
         ExtractionSettings settings,
+        bool replaceSourceVideos = false,
+        string? inputRoot = null,
         CancellationToken cancellationToken = default)
     {
         if (IsRunning)
@@ -43,7 +48,16 @@ public sealed class BatchOrchestrator
             throw new InvalidOperationException("A batch is already running.");
         }
 
-        PathHelper.EnsureWritableDirectory(outputFolder);
+        if (replaceSourceVideos)
+        {
+            if (string.IsNullOrWhiteSpace(inputRoot) || !Directory.Exists(inputRoot))
+                throw new DirectoryNotFoundException("A valid input folder is required for source replacement.");
+            PathHelper.EnsureWritableDirectory(inputRoot);
+        }
+        else
+        {
+            PathHelper.EnsureWritableDirectory(outputFolder);
+        }
         _batchCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = _batchCts.Token;
         IsRunning = true;
@@ -62,7 +76,7 @@ public sealed class BatchOrchestrator
 
         var parallelism = Math.Max(1, settings.MaxConcurrentVideos);
         var workers = Enumerable.Range(0, parallelism)
-            .Select(_ => WorkerLoopAsync(channel.Reader, outputFolder, settings, selected.Count, token))
+            .Select(_ => WorkerLoopAsync(channel.Reader, outputFolder, settings, replaceSourceVideos, inputRoot, selected.Count, token))
             .ToArray();
 
         try
@@ -106,13 +120,15 @@ public sealed class BatchOrchestrator
         ChannelReader<VideoJob> reader,
         string outputFolder,
         ExtractionSettings settings,
+        bool replaceSourceVideos,
+        string? inputRoot,
         int total,
         CancellationToken cancellationToken)
     {
         await foreach (var job in reader.ReadAllAsync(cancellationToken))
         {
             await WaitIfPausedAsync(cancellationToken);
-            await ProcessSingleAsync(job, outputFolder, settings, total, cancellationToken);
+            await ProcessSingleAsync(job, outputFolder, settings, replaceSourceVideos, inputRoot, total, cancellationToken);
         }
     }
 
@@ -128,6 +144,8 @@ public sealed class BatchOrchestrator
         VideoJob job,
         string outputFolder,
         ExtractionSettings settings,
+        bool replaceSourceVideos,
+        string? inputRoot,
         int total,
         CancellationToken cancellationToken)
     {
@@ -151,7 +169,12 @@ public sealed class BatchOrchestrator
             job.Progress = 0.85;
             Notify(job, total);
 
-            var result = await _exporter.ExportAsync(video, frames, outputFolder, settings, cancellationToken);
+            var jobOutputFolder = replaceSourceVideos ? Path.GetDirectoryName(video.FilePath)! : outputFolder;
+            var result = await _exporter.ExportAsync(video, frames, jobOutputFolder, settings, cancellationToken);
+            if (replaceSourceVideos)
+            {
+                await _replacementStore.StoreReplacementAsync(inputRoot!, video.FilePath, result.OutputDirectory, cancellationToken);
+            }
             job.Result = result;
             job.ExtractedFrameCount = result.Frames.Count;
             job.Status = ProcessingStatus.Completed;

@@ -84,10 +84,15 @@
                                  Text="{x:Bind ViewModel.InputFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  IsReadOnly="True"/>
                         <Button Grid.Column="1" Content="Browse…" Click="OnBrowseInput"
-                                IsEnabled="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource InvBool}}"/>
+                                IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InvBool}}"/>
                     </Grid>
 
-                    <Grid ColumnSpacing="8">
+                    <CheckBox Content="Replace source videos with photo folders (reversible for 7 days)"
+                              IsChecked="{x:Bind ViewModel.ReplaceSourceVideos, Mode=TwoWay}"
+                              IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InvBool}}"/>
+
+                    <Grid ColumnSpacing="8"
+                          Visibility="{x:Bind ViewModel.ReplaceSourceVideos, Mode=OneWay, Converter={StaticResource InvBoolToVis}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -97,11 +102,16 @@
                                  Text="{x:Bind ViewModel.OutputFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  IsReadOnly="True"/>
                         <Button Grid.Column="1" Content="Browse…" Click="OnBrowseOutput"
-                                IsEnabled="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource InvBool}}"/>
+                                IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InvBool}}"/>
                     </Grid>
+
+                    <CheckBox Content="Create a ZIP of the whole input folder beside it after a successful batch"
+                              IsChecked="{x:Bind ViewModel.CreateInputZipAfterConversion, Mode=TwoWay}"
+                              IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InvBool}}"/>
 
                     <ComboBox x:Name="PresetQuickPick"
                               SelectedIndex="{x:Bind ViewModel.Settings.SelectedPresetIndex, Mode=TwoWay}"
+                              IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InvBool}}"
                               HorizontalAlignment="Left" Width="240">
                         <ComboBoxItem>Minimal</ComboBoxItem>
                         <ComboBoxItem>Balanced</ComboBoxItem>
@@ -137,6 +147,7 @@
                 <Grid Grid.Row="2">
                     <ListView x:Name="VideoList"
                               ItemsSource="{x:Bind ViewModel.Videos}"
+                              IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InvBool}}"
                               AllowDrop="True"
                               DragOver="OnDragOver"
                               Drop="OnDrop"
@@ -199,7 +210,8 @@
                 <!-- Action bar -->
                 <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Margin="0,12,0,8">
                     <Button x:Name="StartBtn"
-                            Command="{x:Bind ViewModel.StartCommand}"
+                            Click="OnStartClick"
+                            IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}"
                             Style="{StaticResource AccentButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE768;" FontSize="14"/>
@@ -223,8 +235,12 @@
                             Content="Retry Failed"/>
                     <Button Command="{x:Bind ViewModel.OpenOutputFolderCommand}"
                             Content="Open Output"/>
+                    <Button Click="OnRevertClick"
+                            Visibility="{x:Bind ViewModel.HasRevertBackup, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                            IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InvBool}}"
+                            Content="Revert"/>
                     <Button Command="{x:Bind ViewModel.ClearAllCommand}"
-                            IsEnabled="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource InvBool}}"
+                            IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InvBool}}"
                             Content="Clear All"/>
                 </StackPanel>
 

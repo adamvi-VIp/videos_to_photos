@@ -48,9 +48,9 @@ winget install --id JRSoftware.InnoSetup -e -s winget -i
 The rebuild command restores packages, runs both test projects, publishes a self-contained Windows x64 app, and creates:
 
 ```text
-artifacts/VideosToPhotos-1.0.0-win-x64/VideosToPhotos.exe
-artifacts/VideosToPhotos-1.0.0-win-x64.zip
-artifacts/VideosToPhotos-1.0.0-Setup.exe
+artifacts/VideosToPhotos-1.1.0-win-x64/VideosToPhotos.exe
+artifacts/VideosToPhotos-1.1.0-win-x64.zip
+artifacts/VideosToPhotos-1.1.0-Setup.exe
 ```
 
 The ZIP and installer include .NET, Windows App SDK, and the FFmpeg binaries from `Assets/ffmpeg/win-x64/`. Release artifacts are unsigned by default.
@@ -76,6 +76,14 @@ Or open `VideosToPhotos.slnx` in Visual Studio 2022 and press **F5**.
 6. Click **▶ Start**.
 
 Extracted frames appear in `<output-folder>/<video-name>/` with a `manifest.json` and `contact-sheet.jpg`.
+
+### Replace source videos and ZIP the input
+
+Normal output-folder mode remains the default. Enable **Replace source videos with photo folders** to put each video's extracted photo folder beside the source and remove only the successfully converted video. Unrelated files are preserved.
+
+Original videos are copied to the app's Local AppData backup cache before removal and can be restored with **Revert** for 7 days. Revert restores the videos and deletes the generated photo folders and converted ZIP archives. Expired temporary video backups are cleaned when the app opens or starts another batch.
+
+Enable **Create a ZIP of the whole input folder** to create a timestamped archive beside the input folder after a fully successful batch.
 
 ---
 
